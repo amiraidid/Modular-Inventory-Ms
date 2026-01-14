@@ -1,0 +1,76 @@
+import { IInventoryOrderRepository } from "./inventoryOrder.repository";
+import { InventoryOrder } from "./inventoryOrder.type";
+import { createInventoryOrderDto, updateInventoryOrderDto } from "./inventoryOrder.validation";
+import { BadRequestError, NotFoundError } from "../../shared/errors";
+import { ICustomerRepository } from "../customers/customers.repository";
+import { InventoryOrderStatus } from "../../shared/enums/inventory-order-status.enum";
+
+export class InventoryOrderService {
+	constructor(
+        private readonly orderRepo: IInventoryOrderRepository,
+        private readonly customerRepo: ICustomerRepository,
+    ) {}
+
+	async create(dto: createInventoryOrderDto): Promise<InventoryOrder> {
+
+        const customer = await this.customerRepo.FindCustomerById(dto.customerId);
+        if (!customer) {
+            throw new NotFoundError(`Not Found any Customer with this ID: ${dto.customerId}`);
+        }
+
+        const created: InventoryOrder = {
+            status: dto.status as InventoryOrderStatus,
+            externalRef: dto.externalRef ?? '',
+            customerId: customer.id ?? '',
+            customer: customer ?? {}
+
+        }
+
+		const order = await this.orderRepo.CreateOrder(created);
+		if (!order) {
+			throw new BadRequestError("Failed to create inventory order");
+		}
+		return order;
+	}
+
+	async findById(id: string): Promise<InventoryOrder> {
+		const order = await this.orderRepo.FindById(id);
+		if (!order) {
+			throw new NotFoundError(`Not Found any order with this ID: ${id}`);
+		}
+		return order;
+	}
+
+	async fetchMany(page: number, limit: number): Promise<InventoryOrder[]> {
+		const orders = await this.orderRepo.FetchOrders(page, limit);
+		if (!orders || orders.length === 0) {
+			throw new NotFoundError("Not Found any orders");
+		}
+		return orders;
+	}
+
+	async update(id: string, dto: updateInventoryOrderDto): Promise<InventoryOrder> {
+		const existing = await this.orderRepo.FindById(id);
+		if (!existing) {
+			throw new NotFoundError(`Not Found any order with this ID: ${id}`);
+		}
+
+		const updated: InventoryOrder = {
+			id: existing.id,
+			externalRef: dto.externalRef ?? existing.externalRef ?? null,
+			customerId: dto.customerId ?? existing.customerId,
+			status: dto.status ?? existing.status,
+			updatedAt: new Date(),
+		} as InventoryOrder;
+
+		return await this.orderRepo.UpdateOrder(id, updated);
+	}
+
+	async remove(id: string): Promise<string> {
+		const removed = await this.orderRepo.RemoveOrder(id);
+		if (!removed) {
+			throw new NotFoundError(`Not Found any order with this ID: ${id}`);
+		}
+		return `Successfully removed order with ID: ${id}`;
+	}
+}

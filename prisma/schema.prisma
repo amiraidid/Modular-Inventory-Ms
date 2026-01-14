@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique @db.Citext
+  password  String
+  role      UserRole @default(CLERK)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role])
+}
+
+model Customer {
+  id       String  @id @default(uuid())
+  name     String
+  email    String  @unique @db.Citext
+  phone    String
+  isActive Boolean @default(true)
+
+  reservations    StockReservation[]
+  inventoryOrders InventoryOrder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([phone])
+}
+
+model Product {
+  id              String @id @default(cuid())
+  sku             String @unique
+  name            String
+  description     String
+  unit_of_measure String
+
+  category       Category        @relation(fields: [categoryId], references: [id])
+  categoryId     String
+  inventoryItems InventoryItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+}
+
+model Warehouse {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  name     String
+  location String?
+
+  inventoryItems InventoryItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InventoryItem {
+  id          String @id @default(cuid())
+  productId   String
+  warehouseId String
+  quantity    Int    @default(0)
+  reservedQty Int    @default(0)
+
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  warehouse      Warehouse       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  stockMovements StockMovement[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stockReservations StockReservation[]
+
+  @@unique([productId, warehouseId])
+  @@index([productId])
+  @@index([warehouseId])
+}
+
+model StockMovement {
+  id              String            @id @default(cuid())
+  inventoryItemId String
+  type            StockMovementType
+  quantity        Int
+  reason          String?
+
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@index([inventoryItemId, createdAt])
+}
+
+model StockReservation {
+  id              String   @id @default(uuid())
+  inventoryItemId String
+  orderId         String
+  customerId      String
+  quantity        Int
+  expiresAt       DateTime
+
+  inventoryItem InventoryItem  @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+  order         InventoryOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer      Customer       @relation(fields: [customerId], references: [id])
+
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([inventoryItemId])
+  @@index([orderId])
+  @@index([customerId])
+  @@index([orderId, expiresAt])
+}
+
+model InventoryOrder {
+  id          String               @id @default(uuid())
+  externalRef String?              @unique
+  customerId  String
+  status      InventoryOrderStatus @default(PENDING)
+
+  customer     Customer           @relation(fields: [customerId], references: [id])
+  reservations StockReservation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  products    Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  CLERK
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  ADJUSTMENT
+  RESERVATION
+  RELEASE
+}
+
+enum InventoryOrderStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+}

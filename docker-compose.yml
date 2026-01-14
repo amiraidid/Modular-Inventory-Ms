@@ -1,0 +1,64 @@
+services:
+  app:
+    profiles: ['dev']
+    image: inventory-management-system:latest
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "4040:4040"
+    container_name: inventory-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - PORT=${PORT}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "npx prisma generate && npx prisma migrate dev && npm run dev"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:4040/health || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    volumes:
+      - ./:/usr/src/app
+      - node_modules:/usr/src/app/node_modules
+    networks:
+      - inventory-network
+  
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_PORT=${POSTGRES_PORT}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    networks:
+      - inventory-network
+    
+
+networks:
+  inventory-network:
+    driver: bridge
+ 
+volumes:
+  postgres_data:
+  node_modules:
+    
+    
