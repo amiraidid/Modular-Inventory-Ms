@@ -6,4 +6,5 @@ export interface IProductRepository {
     FetchProducts(page: string, limit: string): Promise<Product[]>;
     UpdateProduct(id: string, product: Product): Promise<Product>;
     RemoveProduct(id: string): Promise<string>;
+    AssignSupplierToProduct(productId: string, supplierId: string): Promise<Product>;
 }

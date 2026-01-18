@@ -44,6 +44,15 @@ import { InventoryOrderController } from "./modules/inventoryOrder/inventoryOrde
 import { inventoryOrderRoutes } from "./modules/inventoryOrder/inventoryOrder.routes";
 import { prisma } from "./shared/database/prisma";
 import { requestLogger } from "./shared/middleware/request.logger";
+import { SupplierService } from "./modules/supplier/supplier.service";
+import { SupplierRepositoryPrisma } from "./shared/database/repositories/supplier.repository.prisma";
+import { SupplierController } from "./modules/supplier/supplier.controller";
+import { supplierRoutes } from "./modules/supplier/supplier.routes";
+import { PurchaseOrderService } from "./modules/purchaseOrder/purchaseOrder.service";
+import { PurchaseOrderController } from "./modules/purchaseOrder/purchaseOrder.controller";
+import { purchaseOrderRoutes } from "./modules/purchaseOrder/purchaseOrder.routes";
+import { PurchaseOrderRepositoryPrisma } from "./shared/database/repositories/purchase-order.repository.prisma";
+
 
 
 dotenv.config();
@@ -111,7 +120,7 @@ const customerController = new CustomerController(customerService);
 const categoryService = new CategoryService(new CategoryRepositoryPrisma);
 const categoryController = new CategoryController(categoryService);
 
-const productService = new ProductService(new ProductRepositoryPrisma, new CategoryRepositoryPrisma);
+const productService = new ProductService(new ProductRepositoryPrisma, new CategoryRepositoryPrisma, new SupplierRepositoryPrisma);
 const productController = new ProductController(productService);
 
 const warehouseService = new WarehouseService(new WarehouseRepositoryPrisma);
@@ -129,6 +138,12 @@ const reservationController = new StockReservationController(reservationService)
 const orderService = new InventoryOrderService(new InventoryOrderRepositoryPrisma, new CustomerRepositoryPrisma);
 const orderController = new InventoryOrderController(orderService)
 
+const supplierService = new SupplierService(new SupplierRepositoryPrisma);
+const supplierController = new SupplierController(supplierService);
+
+const purchaseOrderService = new PurchaseOrderService(new PurchaseOrderRepositoryPrisma);
+const purchaseOrderController = new PurchaseOrderController(purchaseOrderService);
+
 app.use('/api/v1/auth', authLimiter, authRoutes(authControllers));
 app.use('/api/v1/customers', customerRoutes(customerController));
 app.use('/api/v1/category', categoryRoutes(categoryController));
@@ -138,6 +153,8 @@ app.use('/api/v1/inventory-item', inventoryItemRoutes(inventoryController));
 app.use('/api/v1/stock-movements', stockMovementRoutes(stockController));
 app.use('/api/v1/stock-reservation', stockReservationRoutes(reservationController));
 app.use('/api/v1/inventory-orders', inventoryOrderRoutes(orderController));
+app.use('/api/v1/suppliers', supplierRoutes(supplierController));
+app.use('/api/v1/purchase-orders', purchaseOrderRoutes(purchaseOrderController));
 
 // Health and readiness endpoints
 app.get('/health', (_req, res) => {

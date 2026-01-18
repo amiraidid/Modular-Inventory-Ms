@@ -13,7 +13,7 @@ model User {
   password  String
   role      UserRole @default(CLERK)
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime @updatedAt 
 
   @@index([role])
 }
@@ -23,6 +23,7 @@ model Customer {
   name     String
   email    String  @unique @db.Citext
   phone    String
+  address  String?
   isActive Boolean @default(true)
 
   reservations    StockReservation[]
@@ -43,12 +44,20 @@ model Product {
 
   category       Category        @relation(fields: [categoryId], references: [id])
   categoryId     String
+  
+  supplier       Supplier?       @relation(fields: [supplierId], references: [id])
+  supplierId     String?
+
   inventoryItems InventoryItem[]
+  purchaseOrderItems PurchaseOrderItem[]
+  orderItems     OrderItem[]
+  stockTransferItems StockTransferItem[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([categoryId])
+  @@index([supplierId])
 }
 
 model Warehouse {
@@ -57,7 +66,9 @@ model Warehouse {
   name     String
   location String?
 
-  inventoryItems InventoryItem[]
+  inventoryItems    InventoryItem[]
+  outgoingTransfers StockTransfer[] @relation("SourceWarehouse")
+  incomingTransfers StockTransfer[] @relation("TargetWarehouse")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -127,6 +138,9 @@ model InventoryOrder {
 
   customer     Customer           @relation(fields: [customerId], references: [id])
   reservations StockReservation[]
+  orderItems   OrderItem[]
+  shipments    Shipment[]
+  payments     Payment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -144,6 +158,195 @@ model Category {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Supplier {
+  id          String   @id @default(cuid())
+  name        String
+  email       String   @unique
+  phone       String
+  address     String
+  
+  products       Product[]
+  purchaseOrders PurchaseOrder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PurchaseOrder {
+  id              String              @id @default(cuid())
+  poNumber        String              @unique // Human readable e.g. PO-2024-001
+  supplierId      String
+  status          PurchaseOrderStatus @default(DRAFT) 
+  expectedDate    DateTime?
+  
+  supplier        Supplier            @relation(fields: [supplierId], references: [id])
+  items           PurchaseOrderItem[]
+
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([supplierId])
+  @@index([status])
+}
+
+model PurchaseOrderItem {
+  id              String        @id @default(cuid())
+  purchaseOrderId String
+  productId       String
+  quantity        Int
+  unitCost        Decimal       @db.Decimal(10, 2)
+  receivedQty     Int           @default(0)
+
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product         Product       @relation(fields: [productId], references: [id])
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([purchaseOrderId, productId])
+}
+
+model OrderItem {
+  id               String         @id @default(cuid())
+  inventoryOrderId String
+  productId        String
+  quantity         Int
+  unitPrice        Decimal        @db.Decimal(10, 2)
+
+  inventoryOrder   InventoryOrder @relation(fields: [inventoryOrderId], references: [id], onDelete: Cascade)
+  product          Product        @relation(fields: [productId], references: [id])
+  shipmentItems    ShipmentItem[]
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([inventoryOrderId])
+  @@index([productId])
+}
+
+model StockTransfer {
+  id                String              @id @default(cuid())
+  sourceWarehouseId String
+  targetWarehouseId String
+  status            StockTransferStatus @default(PENDING)
+  notes             String?
+
+  sourceWarehouse   Warehouse           @relation("SourceWarehouse", fields: [sourceWarehouseId], references: [id])
+  targetWarehouse   Warehouse           @relation("TargetWarehouse", fields: [targetWarehouseId], references: [id])
+  items             StockTransferItem[]
+
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@index([sourceWarehouseId])
+  @@index([targetWarehouseId])
+  @@index([status])
+}
+
+model StockTransferItem {
+  id              String        @id @default(cuid())
+  stockTransferId String
+  productId       String
+  quantity        Int
+
+  stockTransfer   StockTransfer @relation(fields: [stockTransferId], references: [id], onDelete: Cascade)
+  product         Product       @relation(fields: [productId], references: [id])
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([stockTransferId])
+  @@index([productId])
+}
+
+model Shipment {
+  id               String         @id @default(cuid())
+  inventoryOrderId String
+  carrier          String?
+  trackingCode     String?
+  status           ShipmentStatus @default(PENDING)
+  shippedAt        DateTime?
+
+  inventoryOrder   InventoryOrder @relation(fields: [inventoryOrderId], references: [id])
+  items            ShipmentItem[]
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([inventoryOrderId])
+}
+
+model ShipmentItem {
+  id          String    @id @default(cuid())
+  shipmentId  String
+  orderItemId String
+  quantity    Int
+
+  shipment    Shipment  @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id])
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([shipmentId])
+  @@index([orderItemId])
+}
+
+model Payment {
+  id               String        @id @default(cuid())
+  inventoryOrderId String
+  amount           Decimal       @db.Decimal(10, 2)
+  currency         String        @default("USD")
+  provider         String?       // e.g. "Stripe", "Cash"
+  reference        String?       // External transaction ID
+  method           PaymentMethod
+  status           PaymentStatus @default(PENDING)
+  
+  inventoryOrder   InventoryOrder @relation(fields: [inventoryOrderId], references: [id])
+
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([inventoryOrderId])
+  @@index([status])
+}
+
+enum PaymentMethod {
+  CREDIT_CARD
+  BANK_TRANSFER
+  CASH
+  CHECK
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum StockTransferStatus {
+  PENDING
+  IN_TRANSIT
+  COMPLETED
+  CANCELLED
+}
+
+enum ShipmentStatus {
+  PENDING
+  SHIPPED
+  DELIVERED
+  FAILED
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  ISSUED
+  RECEIVED
+  CANCELLED
 }
 
 
@@ -165,6 +368,9 @@ enum StockMovementType {
 enum InventoryOrderStatus {
   PENDING
   CONFIRMED
+  SHIPPED
+  DELIVERED
   CANCELLED
+  RETURNED
   EXPIRED
 }

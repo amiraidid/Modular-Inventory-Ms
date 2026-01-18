@@ -1,5 +1,6 @@
 import { BadRequestError, NotFoundError } from "../../shared/errors";
 import { ICategoryRepository } from "../category/category.repository";
+import { ISupplierRepository } from "../supplier/supplier.repository";
 import { IProductRepository } from "./product.repository";
 import { Product } from "./product.type";
 import { createProductSchemaDto, updateProductDto } from "./product.validation";
@@ -8,6 +9,7 @@ export class ProductService {
     constructor(
         private readonly productRepo: IProductRepository,
         private readonly categoryRepo: ICategoryRepository,
+        private readonly supplierRepo: ISupplierRepository,
     ) { }
 
     async create(dto: createProductSchemaDto): Promise<Product> {
@@ -16,13 +18,23 @@ export class ProductService {
             throw new NotFoundError(`Not Found any category with this ${dto.categoryId}`)
         }
 
+        let supplier;
+        if(dto.supplierId) {
+            supplier = await this.supplierRepo.FindById(dto.supplierId);
+            if (!supplier) {
+                throw new NotFoundError(`Not Found any supplier with this ${dto.supplierId}`)
+            }
+        }
+
         const p: Product = {
             name: dto.name,
             sku: dto.sku,
             unit_of_measure: dto.unit_of_measure,
             description: dto.description,
-            categoryId: dto.categoryId,
+            categoryId:  category.id ?? dto.categoryId,
+            supplierId: dto.supplierId,
             category: category,
+            supplier: supplier,
         }
 
         const product = await this.productRepo.CreateProduct(p);
@@ -56,12 +68,27 @@ export class ProductService {
             throw new NotFoundError(`Not Found any product with this ID: ${id}`);
         }
 
+        if (dto.categoryId) {
+            const category = await this.categoryRepo.FindCategory(dto.categoryId);
+            if (!category) {
+                throw new NotFoundError(`Not Found any category with this ${dto.categoryId}`)
+            }
+        }
+
+        if (dto.supplierId) {
+            const supplier = await this.supplierRepo.FindById(dto.supplierId);
+            if (!supplier) {
+                throw new NotFoundError(`Not Found any supplier with this ${dto.supplierId}`)
+            }
+        }
+
         const updateProduct: Product = {
-            sku: dto.sku || product.sku,
-            name: dto.name || product.name,
-            unit_of_measure: dto.unit_of_measure || product.unit_of_measure,
-            description: dto.description || product.description,
-            categoryId: dto.categoryId || product.categoryId,
+            sku: dto.sku ?? product.sku,
+            name: dto.name ?? product.name,
+            unit_of_measure: dto.unit_of_measure ?? product.unit_of_measure,
+            description: dto.description ?? product.description,
+            categoryId: dto.categoryId ?? product.categoryId,
+            supplierId: dto.supplierId ?? product.supplierId,
             category: product.category,
             updatedAt: new Date(),
         }
@@ -78,5 +105,10 @@ export class ProductService {
         return `Successfully removed product with ID: ${id}`;
     }
 
+    async addSupplierToProduct(productId: string, supplierId: string): Promise<Product> {
+        const product = await this.updateProduct(productId, { supplierId })
+
+        return product
+    }
 
 }

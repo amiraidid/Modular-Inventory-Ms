@@ -11,6 +11,7 @@ export const productRoutes = (controller: ProductController) => {
     router.put('/update/:id', authMiddleware, requireRole('ADMIN','MANAGER'), controller.updateProduct);
     router.delete('/:id', authMiddleware, requireRole('ADMIN','MANAGER'), controller.removeProduct);
     router.get('', authMiddleware, controller.findProducts);
+    router.put('/assign-supplier', authMiddleware, requireRole('ADMIN','MANAGER'), controller.assignSupplier)
 
     return router;
 }

@@ -49,4 +49,14 @@ export class ProductController {
         res.status(200).json({ message: 'Successfully Deleted'});
     }
 
+    assignSupplier = async(req: Request, res: Response) => {
+        const { supplierId, productId } = req.body;
+        if (!supplierId || !productId) {
+            return res.status(400).json({ message: "Provide both supplierId and ProductId" })
+        }
+
+        const product = await this.productService.addSupplierToProduct(productId, supplierId);
+        res.status(200).json({ message: "successfully assigned Supplier to Product", product })
+    }
+
 }

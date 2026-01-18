@@ -1,11 +1,11 @@
 import { IProductRepository } from "../../../modules/products/product.repository";
 import { Product } from "../../../modules/products/product.type";
-import { BadRequestError, NotFoundError } from "../../errors";
+import { BadRequestError, ConflictError, NotFoundError } from "../../errors";
 import { ProductRepositoryMappper } from "../mappers/product.mapper";
 import { prisma } from "../prisma";
 
 export class ProductRepositoryPrisma implements IProductRepository {
-
+    
     async CreateProduct(product: Product): Promise<Product> {
         const p = await prisma.product.create({
             data: {
@@ -13,9 +13,10 @@ export class ProductRepositoryPrisma implements IProductRepository {
                 name: product.name,
                 unit_of_measure: product.unit_of_measure,
                 description: product.description,
-                categoryId: product.categoryId
+                categoryId: product.categoryId,
+                supplierId: product.supplierId ?? null,
             },
-            include: { category: true }
+            include: { category: true, supplier: true }
         })
 
         if (!p) {
@@ -28,7 +29,7 @@ export class ProductRepositoryPrisma implements IProductRepository {
     async FindProductById(id: string): Promise<Product> {
         const product = await prisma.product.findUnique({
             where: { id },
-            include: { category: true }
+            include: { category: true, supplier: true }
         });
 
         if (!product) {
@@ -63,7 +64,8 @@ export class ProductRepositoryPrisma implements IProductRepository {
                 name: product.name?.toString(),
                 unit_of_measure: product.unit_of_measure?.toString(),
                 description: product.description?.toString(),
-                categoryId: product.categoryId
+                categoryId: product.categoryId,
+                supplierId: product.supplierId ?? null,
             },
             include: { category: true }
         });
@@ -89,6 +91,31 @@ export class ProductRepositoryPrisma implements IProductRepository {
         });
 
         return id;
+    }
+
+    async AssignSupplierToProduct(productId: string, supplierId: string): Promise<Product> {
+        const product = await prisma.product.findUnique({
+            where: { id: productId, }
+        });
+
+        if (!product) {
+            throw new NotFoundError(`Not Found any product with this ${productId}`);
+        }
+
+        const updated = await prisma.product.update({
+            where: { id: product.id },
+            data: {
+                supplierId: supplierId
+            },
+            include: { category: true, supplier: true }
+        });
+
+        if (!updated) {
+            throw new ConflictError(`Failed to Assign Supplier to this Product ${product.name}`)
+        }
+
+        return ProductRepositoryMappper(updated);
+
     }
 
 }
