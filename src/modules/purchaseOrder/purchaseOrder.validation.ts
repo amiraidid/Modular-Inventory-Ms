@@ -25,3 +25,9 @@ export const updatePurchaseOrderSchema = z.object({
 });
 
 export type UpdatePurchaseOrderDto = z.infer<typeof updatePurchaseOrderSchema>;
+
+export const receivePurchaseOrderSchema = z.object({
+  warehouseId: z.string().min(1),
+});
+
+export type ReceivePurchaseOrderDto = z.infer<typeof receivePurchaseOrderSchema>;

@@ -7,6 +7,7 @@ export const purchaseOrderRoutes = (controller: PurchaseOrderController) => {
   const router = Router();
 
   router.post('/', authMiddleware, requireRole('MANAGER','ADMIN'), controller.createPO);
+  router.post('/:id/receive', authMiddleware, requireRole('MANAGER','ADMIN'), controller.receivePO);
   router.get('/', authMiddleware, controller.getPOs);
   router.get('/:id', authMiddleware, controller.getPO);
   router.put('/:id', authMiddleware, requireRole('MANAGER','ADMIN'), controller.updatePO);

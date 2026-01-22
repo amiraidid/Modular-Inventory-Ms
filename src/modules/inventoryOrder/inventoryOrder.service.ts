@@ -1,6 +1,6 @@
 import { IInventoryOrderRepository } from "./inventoryOrder.repository";
-import { InventoryOrder } from "./inventoryOrder.type";
-import { createInventoryOrderDto, updateInventoryOrderDto } from "./inventoryOrder.validation";
+import { InventoryOrder, InventoryOrderItem } from "./inventoryOrder.type";
+import { createInventoryOrderDto, inventoryOrderSchema, updateInventoryOrderDto } from "./inventoryOrder.validation";
 import { BadRequestError, NotFoundError } from "../../shared/errors";
 import { ICustomerRepository } from "../customers/customers.repository";
 import { InventoryOrderStatus } from "../../shared/enums/inventory-order-status.enum";
@@ -9,27 +9,39 @@ export class InventoryOrderService {
 	constructor(
         private readonly orderRepo: IInventoryOrderRepository,
         private readonly customerRepo: ICustomerRepository,
+		
     ) {}
 
 	async create(dto: createInventoryOrderDto): Promise<InventoryOrder> {
+		const parsed = inventoryOrderSchema.safeParse(dto);
+		if (!parsed.success) {
+			throw new BadRequestError("Invalid payload for creating an Inventory order");
+		}
 
         const customer = await this.customerRepo.FindCustomerById(dto.customerId);
         if (!customer) {
             throw new NotFoundError(`Not Found any Customer with this ID: ${dto.customerId}`);
         }
 
+		const items: InventoryOrderItem[] = parsed.data.orderItems.map((i) => ({
+			productId: i.productId,
+			quantity: i.quantity,
+			unitPrice: i.unitPrice,
+		}));
+
         const created: InventoryOrder = {
             status: dto.status as InventoryOrderStatus,
             externalRef: dto.externalRef ?? '',
             customerId: customer.id ?? '',
-            customer: customer ?? {}
-
+            customer: customer ?? {},
+			orderItems: items,
         }
 
 		const order = await this.orderRepo.CreateOrder(created);
 		if (!order) {
-			throw new BadRequestError("Failed to create inventory order");
+			throw new BadRequestError("Failed to create an inventory order");
 		}
+
 		return order;
 	}
 

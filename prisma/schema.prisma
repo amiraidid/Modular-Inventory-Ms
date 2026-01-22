@@ -50,7 +50,7 @@ model Product {
 
   inventoryItems InventoryItem[]
   purchaseOrderItems PurchaseOrderItem[]
-  orderItems     OrderItem[]
+  orderItems     InventoryOrderItem[]
   stockTransferItems StockTransferItem[]
 
   createdAt DateTime @default(now())
@@ -58,6 +58,17 @@ model Product {
 
   @@index([categoryId])
   @@index([supplierId])
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  products    Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Warehouse {
@@ -138,7 +149,7 @@ model InventoryOrder {
 
   customer     Customer           @relation(fields: [customerId], references: [id])
   reservations StockReservation[]
-  orderItems   OrderItem[]
+  orderItems   InventoryOrderItem[]
   shipments    Shipment[]
   payments     Payment[]
 
@@ -149,15 +160,22 @@ model InventoryOrder {
   @@index([status])
 }
 
-model Category {
-  id          String    @id @default(cuid())
-  name        String
-  slug        String    @unique
-  description String?
-  products    Product[]
+model InventoryOrderItem {
+  id               String         @id @default(cuid())
+  inventoryOrderId String
+  productId        String
+  quantity         Int
+  unitPrice        Decimal        @db.Decimal(10, 2)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  inventoryOrder   InventoryOrder @relation(fields: [inventoryOrderId], references: [id], onDelete: Cascade)
+  product          Product        @relation(fields: [productId], references: [id])
+  shipmentItems    ShipmentItem[]
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([inventoryOrderId])
+  @@index([productId])
 }
 
 model Supplier {
@@ -206,24 +224,6 @@ model PurchaseOrderItem {
   updatedAt       DateTime      @updatedAt
 
   @@unique([purchaseOrderId, productId])
-}
-
-model OrderItem {
-  id               String         @id @default(cuid())
-  inventoryOrderId String
-  productId        String
-  quantity         Int
-  unitPrice        Decimal        @db.Decimal(10, 2)
-
-  inventoryOrder   InventoryOrder @relation(fields: [inventoryOrderId], references: [id], onDelete: Cascade)
-  product          Product        @relation(fields: [productId], references: [id])
-  shipmentItems    ShipmentItem[]
-
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
-
-  @@index([inventoryOrderId])
-  @@index([productId])
 }
 
 model StockTransfer {
@@ -285,7 +285,7 @@ model ShipmentItem {
   quantity    Int
 
   shipment    Shipment  @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
-  orderItem   OrderItem @relation(fields: [orderItemId], references: [id])
+  orderItem   InventoryOrderItem @relation(fields: [orderItemId], references: [id])
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

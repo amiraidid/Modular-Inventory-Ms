@@ -1,11 +1,11 @@
 import { BadRequestError, ConflictError, NotFoundError } from "../../shared/errors";
 import { IPurchaseOrderRepository } from "./purchaseOrder.repository";
 import { PurchaseOrder, PurchaseOrderItem } from "./purchaseOrder.type";
-import { CreatePurchaseOrderDto, updatePurchaseOrderSchema, UpdatePurchaseOrderDto, createPurchaseOrderSchema } from "./purchaseOrder.validation";
+import { CreatePurchaseOrderDto, updatePurchaseOrderSchema, UpdatePurchaseOrderDto, createPurchaseOrderSchema, ReceivePurchaseOrderDto, receivePurchaseOrderSchema } from "./purchaseOrder.validation";
 import { PurchaseOrderStatus } from "../../shared/enums/purchase-order-status.enum";
 
 export class PurchaseOrderService {
-  constructor(private readonly repo: IPurchaseOrderRepository) {}
+  constructor(private readonly purchasingOrderRepo: IPurchaseOrderRepository) {}
 
   async create(dto: CreatePurchaseOrderDto): Promise<PurchaseOrder> {
     const parsed = createPurchaseOrderSchema.safeParse(dto);
@@ -27,15 +27,41 @@ export class PurchaseOrderService {
       items,
     };
 
-    const created = await this.repo.CreatePO(po);
+    const created = await this.purchasingOrderRepo.CreatePO(po);
     if (!created) {
       throw new ConflictError("Failed to create a new purchase order");
     }
     return created;
   }
 
+  async receive(purchaseOrderId: string, dto: ReceivePurchaseOrderDto) {
+    const parsed = receivePurchaseOrderSchema.safeParse(dto);
+    if (!parsed.success) {
+      throw new BadRequestError("Invalid payload for receiving a purchase order");
+    }
+
+    const existing = await this.purchasingOrderRepo.FindById(purchaseOrderId);
+    if (!existing) {
+      throw new NotFoundError(`Not Found a purchase order with this ID: ${purchaseOrderId}`);
+    }
+
+    if (existing.status === PurchaseOrderStatus.CANCELLED) {
+      throw new BadRequestError("Cannot receive a cancelled purchase order");
+    }
+    if (existing.status === PurchaseOrderStatus.RECEIVED) {
+      throw new ConflictError("Purchase order is already fully received");
+    }
+
+    const updated = await this.purchasingOrderRepo.ReceivePO(existing.id!, { warehouseId: parsed.data.warehouseId });
+    if (!updated) {
+      throw new ConflictError(`Failed to update this Purchasing Order`)
+    }
+
+    return updated;
+  }
+
   async findById(id: string): Promise<PurchaseOrder> {
-    const found = await this.repo.FindById(id);
+    const found = await this.purchasingOrderRepo.FindById(id);
     if (!found) {
       throw new NotFoundError(`Not Found a purchase order with this ID: ${id}`);
     }
@@ -43,7 +69,7 @@ export class PurchaseOrderService {
   }
 
   async fetch(page: number, limit: number): Promise<PurchaseOrder[]> {
-    const orders = await this.repo.FetchPO(page, limit);
+    const orders = await this.purchasingOrderRepo.FetchPO(page, limit);
     if (!orders || orders.length === 0) {
       throw new NotFoundError("Not Found any purchase orders");
     }
@@ -56,7 +82,7 @@ export class PurchaseOrderService {
       throw new BadRequestError("Invalid payload for updating purchase order");
     }
 
-    const existing = await this.repo.FindById(id);
+    const existing = await this.purchasingOrderRepo.FindById(id);
     if (!existing) {
       throw new NotFoundError(`Not Found a purchase order with this ID: ${id}`);
     }
@@ -73,18 +99,20 @@ export class PurchaseOrderService {
           : null,
     };
 
-    const updated = await this.repo.UpdatePO(existing.id ?? id, po);
+    const updated = await this.purchasingOrderRepo.UpdatePO(existing.id ?? id, po);
     if (!updated) {
       throw new BadRequestError(`Failed to update this Purchase Order with ID: ${id}`);
     }
     return updated;
   }
 
+  
+
   async remove(id: string): Promise<string> {
-    const existing = await this.repo.FindById(id);
+    const existing = await this.purchasingOrderRepo.FindById(id);
     if (!existing) {
       throw new NotFoundError(`Not Found a purchase order with this ID: ${id}`);
     }
-    return await this.repo.RemovePO(id);
+    return await this.purchasingOrderRepo.RemovePO(id);
   }
 }

@@ -6,13 +6,46 @@ import { prisma } from "../prisma";
 
 export class InventoryOrderRepositoryPrisma implements IInventoryOrderRepository {
     async CreateOrder(order: InventoryOrder): Promise<InventoryOrder> {
+
+        // const result = await prisma.$transaction(async (tx) => {
+        //     const inventory = await tx.inventoryOrder.create({
+        //         data: {
+        //             externalRef: order.externalRef ?? null,
+        //             customerId: order.customerId,
+        //             status: (order.status as any) ?? undefined,
+        //             orderItems: {
+        //                 create: (order.orderItems ?? []).map((i) => ({
+        //                     productId: i.productId,
+        //                     quantity: i.quantity,
+        //                     unitPrice: i.unitPrice,
+        //                 })),
+        //             }
+        //         },
+        //         include: { customer: true, reservations: true, orderItems: { include: { product: true } } }
+        //     });
+
+        //     if (!inventory) {
+        //         throw new BadRequestError('Failed to create inventory order');
+        //     }
+
+        
+
+        // });
+
         const created = await prisma.inventoryOrder.create({
             data: {
                 externalRef: order.externalRef ?? null,
                 customerId: order.customerId,
                 status: (order.status as any) ?? undefined,
+                orderItems: {
+                    create: (order.orderItems ?? []).map((i) => ({
+                        productId: i.productId,
+                        quantity: i.quantity,
+                        unitPrice: i.unitPrice,
+                    })),
+                }
             },
-            include: { customer: true, reservations: true }
+            include: { customer: true, reservations: true, orderItems: { include: { product: true } } }
         });
 
         if (!created) {
@@ -24,7 +57,7 @@ export class InventoryOrderRepositoryPrisma implements IInventoryOrderRepository
     async FindById(id: string): Promise<InventoryOrder> {
         const order = await prisma.inventoryOrder.findUnique({
             where: { id },
-            include: { customer: true, reservations: true }
+            include: { orderItems: { include: { product: true } }, customer: true, reservations: true }
         });
 
         if (!order) {
@@ -40,7 +73,7 @@ export class InventoryOrderRepositoryPrisma implements IInventoryOrderRepository
         const orders = await prisma.inventoryOrder.findMany({
             skip,
             take,
-            include: { customer: true, reservations: true }
+            include: { orderItems: { include: { product: true } }, customer: true, reservations: true }
         });
 
         if (!orders || orders.length <= 0) {
@@ -62,7 +95,7 @@ export class InventoryOrderRepositoryPrisma implements IInventoryOrderRepository
                 customerId: order.customerId,
                 status: order.status as any,
             },
-            include: { customer: true, reservations: true }
+            include: { orderItems: { include: { product: true } }, customer: true, reservations: true }
         });
 
         return InventoryOrderPersistenceMapper(updated as any);
@@ -76,5 +109,5 @@ export class InventoryOrderRepositoryPrisma implements IInventoryOrderRepository
         await prisma.inventoryOrder.delete({ where: { id } });
         return id;
     }
-    
+
 }

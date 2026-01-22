@@ -1,4 +1,4 @@
-import { InventoryOrder } from "../../../modules/inventoryOrder/inventoryOrder.type";
+import { InventoryOrder, InventoryOrderItem } from "../../../modules/inventoryOrder/inventoryOrder.type";
 import { InventoryOrderStatus } from "../../enums/inventory-order-status.enum";
 
 
@@ -10,6 +10,7 @@ type Raw = {
 
     customer?: object;
     reservations?: any[];
+    orderItems?: InventoryOrderItem[]
 
     createdAt: Date;
     updatedAt: Date;
@@ -23,6 +24,7 @@ export function InventoryOrderPersistenceMapper(raw: Raw): InventoryOrder {
         status: raw.status,
         customer: raw.customer ?? {},
         reservations: raw.reservations ?? [],
+        orderItems: raw.orderItems?.map(order => order) ?? [],
         createdAt: raw.createdAt,
         updatedAt: raw.updatedAt
     }
