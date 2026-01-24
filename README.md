@@ -17,116 +17,137 @@ A modular, TypeScript-based REST API for managing products, warehouses, stock, r
 - **Data**: Prisma ORM + PostgreSQL (see [prisma/schema.prisma](prisma/schema.prisma))
 - **Security**: `helmet`, `cors`, `dotenv`, `bcrypt`, `jsonwebtoken`
 - **Validation**: `zod`
+# Inventory Management System (Backend)
 
-**Prerequisites**
-- Node.js 18+ (recommended 20+)
-- PostgreSQL 14+ (or use Docker via [docker-compose.yml](docker-compose.yml))
-- npm (comes with Node.js)
+Node.js + Express + TypeScript backend for managing products, stock, orders, and related operations. Uses Prisma with PostgreSQL, robust logging, rate limiting, secure middleware, and a Docker-based dev environment.
 
-**Environment Setup**
-Create a `.env` at the repo root. Minimal local config:
+## Tech Stack
 
-```env
-# Server
-PORT=4040
-NODE_ENV=development
+- Node.js, Express, TypeScript
+- Prisma ORM (PostgreSQL) with `@prisma/adapter-pg`
+- Zod for validation
+- Winston + Daily Rotate for structured logs
+- Helmet, HPP, CORS, Rate Limiting
+- Docker + Docker Compose (dev profile)
 
-# Database (adjust credentials/host/db as needed)
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/inventory
+## Quick Start
 
-# Auth
-JWT_SECRET=replace-with-a-strong-secret
-JWT_EXPIRES_IN=1d
-BCRYPT_SALT_ROUNDS=10
-
-# CORS (comma-separated allowed origins)
-CORS_ORIGIN=http://localhost:3000
-
-# Optional (used by docker-compose Postgres service)
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres ==> use your own password
-POSTGRES_DB=inventory
-POSTGRES_PORT=5432
-```
-
-**Getting Started (Local)**
 1) Install dependencies
 
 ```bash
 npm install
 ```
 
-2) Generate Prisma Client and apply migrations
+2) Configure environment variables (create a `.env`)
+
+See the Environment section below for required keys.
+
+3) Generate Prisma client and run migrations
 
 ```bash
 npx prisma generate
 npx prisma migrate dev
 ```
 
-3) Run the API (development)
+4) Run in development
 
 ```bash
 npm run dev
 ```
 
-The server listens on `http://localhost:4040`. See startup logs for DB connectivity.
-
-4) Build and run (compiled)
+5) Build + run (production-style)
 
 ```bash
 npm run build
 npm start
 ```
 
-**Docker (Dev) — App + Postgres**
-Use the provided [docker-compose.yml](docker-compose.yml) and [dockerfile](dockerfile) for a quick dev stack.
+## Environment
+
+- PORT: server port (default: 4040)
+- DATABASE_URL: PostgreSQL connection string (required)
+- JWT_SECRET: signing secret for auth (required)
+- CORS_ORIGIN: comma-separated allowlist of origins
+- LOG_LEVEL: log verbosity (default: `info`)
+- LOG_DIRECTORY: logs output directory (default: `./logs`)
+
+For Docker Compose `db` service:
+
+- POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+- POSTGRES_PORT (default: 5432)
+
+## Run with Docker
+
+Dev profile includes app + Postgres and auto-migration:
 
 ```bash
-# Build and start with the dev profile
 docker compose --profile dev up --build
-
-# Stop and remove containers
-docker compose --profile dev down
 ```
 
-- The app service runs `npx prisma generate && npx prisma migrate dev && npm run dev` and exposes `4040`.
-- The Postgres service uses `POSTGRES_*` values from `.env` and exposes `5432`.
-- Health checks: app hits `/health`, Postgres uses `pg_isready`.
+- App: http://localhost:4040
+- Health: `/health`, Readiness: `/ready`
+- Compose waits for `db` healthcheck before starting app
 
-**Scripts** (see [package.json](package.json))
-- `dev`: Start with `nodemon` + `ts-node` (see [src/server.ts](src/server.ts)).
-- `build`: TypeScript compile to `dist/`.
-- `start`: Run compiled server from `dist/server.js`.
+## API Overview
 
-**Base API Routes** (see [src/app.ts](src/app.ts))
-- Auth: `/api/v1/auth`
-- Customers: `/api/v1/customers`
-- Categories: `/api/v1/category`
-- Products: `/api/v1/products`
-- Warehouses: `/api/v1/warehouses`
-- Inventory Items: `/api/v1/inventory-item`
-- Stock Movements: `/api/v1/stock-movements`
-- Inventory Orders: `/api/v1/inventory-orders`
-- Stock Reservations: `/api/v1/stock-reservation`
+- Base path: `/api/v1`
+- Health: `GET /health` • Readiness: `GET /ready`
+- Modules:
+  - Auth: `/api/v1/auth` (rate-limited, JWT-based)
+  - Customers: `/api/v1/customers`
+  - Category: `/api/v1/category`
+  - Products: `/api/v1/products`
+  - Warehouses: `/api/v1/warehouses`
+  - Inventory Items: `/api/v1/inventory-item`
+  - Stock Movements: `/api/v1/stock-movements`
+  - Stock Reservations: `/api/v1/stock-reservation`
+  - Inventory Orders: `/api/v1/inventory-orders`
+  - Suppliers: `/api/v1/suppliers`
+  - Purchase Orders: `/api/v1/purchase-orders`
+  - Shipments: `/api/v1/shipments`
+  - Payments: `/api/v1/payments`
 
-Refer to controllers/services under `src/modules/*` for endpoint specifics.
+Auth: protected endpoints expect `Authorization: Bearer <token>`.
 
-**Operational Notes**
-- **Health/Readiness**: `GET /health` (liveness) and `GET /ready` (DB check).
-- **Graceful Shutdown**: On `SIGINT`/`SIGTERM`, the server closes and disconnects Prisma (see [src/server.ts](src/server.ts)).
-- **Rate Limiting**: Stricter on `/api/v1/auth`; general limiter on `/api`.
-- **CORS**: Allowlist via `CORS_ORIGIN` (comma-separated).
-- **Prisma**: PostgreSQL provider with `DATABASE_URL` (see [prisma/schema.prisma](prisma/schema.prisma)).
+## Database & Prisma
 
-**Troubleshooting**
-- Prisma Client missing: run `npx prisma generate`.
-- Migrations fail: verify Postgres is reachable and `DATABASE_URL` is correct.
-- CORS blocked: ensure `CORS_ORIGIN` contains your frontend URLs.
-- Port conflicts: adjust `PORT` in `.env` and compose mapping.
+- Provider: PostgreSQL; schema in `prisma/schema.prisma`
+- Generate client: `npx prisma generate`
+- Dev migrations: `npx prisma migrate dev`
+- Studio (optional): `npx prisma studio`
+- Prisma client setup in `src/shared/database/prisma.ts`
 
-**Notes**
-- Swagger/OpenAPI is not included by default. If needed, add a doc generator and UI and wire it into the app.
+## Security & Middleware
 
----
+- CORS allowlist via `CORS_ORIGIN`
+- Helmet for security headers
+- HPP to prevent parameter pollution
+- Rate limiting: API `300/15m`, Auth `30/15m`
+- Request logging with correlation IDs
 
-© Inventory Management System — internal use; add a license if needed.
+## Logging
+
+- Console + rotating file logs in `./logs`
+- Configure with `LOG_LEVEL` and `LOG_DIRECTORY`
+- Structured output with request context
+
+## Scripts
+
+- `dev`: nodemon + ts-node on `src/server.ts`
+- `build`: compile TS to `dist`
+- `start`: run `dist/server.js`
+
+## Troubleshooting
+
+- DB connection: verify `DATABASE_URL` and Postgres availability
+- Docker: ensure `db` service is healthy; app waits on healthcheck
+- CORS: set `CORS_ORIGIN` to include frontend origins
+- Auth: ensure `JWT_SECRET` is defined
+
+## Project Structure
+
+- Entry: `src/server.ts` (bootstraps app and DB)
+- App + routes: `src/app.ts`
+- Schema: `prisma/schema.prisma` • Migrations: `prisma/migrations/*`
+- Domain modules: `src/modules/*`
+- Shared utilities: `src/shared/*` (database, logger, middleware)

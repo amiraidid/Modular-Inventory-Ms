@@ -113,7 +113,7 @@ model StockMovement {
   quantity        Int
   reason          String?
 
-  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
 
@@ -164,6 +164,7 @@ model InventoryOrderItem {
   id               String         @id @default(cuid())
   inventoryOrderId String
   productId        String
+  warehouseId      String
   quantity         Int
   unitPrice        Decimal        @db.Decimal(10, 2)
 

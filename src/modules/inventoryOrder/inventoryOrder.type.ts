@@ -3,6 +3,7 @@ import { InventoryOrderStatus } from "../../shared/enums/inventory-order-status.
 export interface InventoryOrderItem {
 	id?: string;
 	productId: string;
+	warehouseId: string;
 	product?: any[];
 	inventoryOrder?: any[];
 	shipmentItems?: any[];

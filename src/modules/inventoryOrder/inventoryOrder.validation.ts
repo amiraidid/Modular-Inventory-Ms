@@ -2,6 +2,7 @@ import z, { string } from "zod";
 
 export const inventoryOrderItemSchema = z.object({
 	productId: z.string().min(1),
+	warehouseId: z.string().min(1),
 	quantity: z.number().int().positive(),
 	unitPrice: z.number().positive()
 });
