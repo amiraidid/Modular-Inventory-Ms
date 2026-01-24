@@ -1,58 +1,133 @@
 import { IInventoryOrderRepository } from "../../../modules/inventoryOrder/inventoryOrder.repository";
 import { InventoryOrder } from "../../../modules/inventoryOrder/inventoryOrder.type";
 import { InventoryOrderPersistenceMapper } from "../mappers/inventory-order.mapper";
-import { BadRequestError, NotFoundError } from "../../errors";
+import { BadRequestError, ConflictError, NotFoundError } from "../../errors";
 import { prisma } from "../prisma";
+import { PaymentMethod } from "../../enums/payment-method.enum";
+import { PaymentStatus } from "../../enums/payment-status.enum";
+import { ShipmentStatus } from "../../enums/shipment-status.enum";
 
 export class InventoryOrderRepositoryPrisma implements IInventoryOrderRepository {
-    async CreateOrder(order: InventoryOrder): Promise<InventoryOrder> {
+    async CreateOrder(order: InventoryOrder, warehouseId: string): Promise<InventoryOrder> {
 
-        // const result = await prisma.$transaction(async (tx) => {
-        //     const inventory = await tx.inventoryOrder.create({
-        //         data: {
-        //             externalRef: order.externalRef ?? null,
-        //             customerId: order.customerId,
-        //             status: (order.status as any) ?? undefined,
-        //             orderItems: {
-        //                 create: (order.orderItems ?? []).map((i) => ({
-        //                     productId: i.productId,
-        //                     quantity: i.quantity,
-        //                     unitPrice: i.unitPrice,
-        //                 })),
-        //             }
-        //         },
-        //         include: { customer: true, reservations: true, orderItems: { include: { product: true } } }
-        //     });
+        const result = await prisma.$transaction(async (tx) => {
+            const inventory = await tx.inventoryOrder.create({
+                data: {
+                    externalRef: order.externalRef ?? null,
+                    customerId: order.customerId,
+                    status: (order.status as any) ?? undefined,
+                    orderItems: {
+                        create: (order.orderItems ?? []).map((i) => ({
+                            productId: i.productId,
+                            quantity: i.quantity,
+                            unitPrice: i.unitPrice,
+                        })),
+                    }
+                },
+                include: { customer: true, reservations: true, orderItems: true }
+            });
 
-        //     if (!inventory) {
-        //         throw new BadRequestError('Failed to create inventory order');
-        //     }
+            if (!inventory) {
+                throw new BadRequestError('Failed to create inventory order');
+            }
 
-        
+            // substract the order quantity from inventoryItem quantity
+            const orders = inventory.orderItems ?? [];
+            for (const od of orders) {
 
-        // });
+                const item = await tx.inventoryItem.findUnique({
+                    where: { productId_warehouseId: { productId: od.productId, warehouseId } },
+                });
 
-        const created = await prisma.inventoryOrder.create({
-            data: {
-                externalRef: order.externalRef ?? null,
-                customerId: order.customerId,
-                status: (order.status as any) ?? undefined,
-                orderItems: {
-                    create: (order.orderItems ?? []).map((i) => ({
-                        productId: i.productId,
-                        quantity: i.quantity,
-                        unitPrice: i.unitPrice,
-                    })),
+                if (item && item.quantity < od.quantity ) {
+                    throw new ConflictError(
+                        `The quantity of this Product with ID: ${item.productId} and in this warehouse: ${warehouseId} is less then what you ordering`);
                 }
-            },
-            include: { customer: true, reservations: true, orderItems: { include: { product: true } } }
+
+                await tx.inventoryItem.update({
+                    where: { productId_warehouseId: { productId: od.productId, warehouseId } },
+                    data: { quantity: { decrement: od.quantity }, reservedQty: { increment: od.quantity } }
+                });
+
+                // now let us sure the payment process
+                const py = await tx.payment.create({
+                    data: {
+                        inventoryOrderId: inventory.id,
+                        amount: od.unitPrice,
+                        method: PaymentMethod.CASH,
+                        status: PaymentStatus.PENDING,
+                    }
+                });
+
+                const pyId: string = py.id;
+                if (py) {
+                    await tx.payment.update({
+                        where: { id: pyId },
+                        data: {
+                            status: PaymentStatus.COMPLETED
+                        }
+                    });
+                } else {
+                    await tx.payment.update({
+                        where: { id: pyId },
+                        data: {
+                            status: PaymentStatus.FAILED
+                        }
+                    });
+
+                }
+
+
+                // create shipment
+                const existingShipment = await tx.shipment.findFirst({
+                    where: { inventoryOrderId: inventory.id }
+                });
+                if (existingShipment) {
+                    await tx.shipment.update({
+                        where: { id: existingShipment.id },
+                        data: {
+                            status: ShipmentStatus.PENDING,
+                            shippedAt: new Date()
+                        }
+                    });
+                } else {
+                    await tx.shipment.create({
+                        data: {
+                            status: ShipmentStatus.PENDING,
+                            inventoryOrderId: inventory.id,
+                            shippedAt: new Date()
+                        }
+                    });
+                }
+            }
+
+            return inventory;
+
         });
 
-        if (!created) {
-            throw new BadRequestError('Failed to create inventory order');
-        }
+        return InventoryOrderPersistenceMapper(result as any)
 
-        return InventoryOrderPersistenceMapper(created as any);
+        // const created = await prisma.inventoryOrder.create({
+        //     data: {
+        //         externalRef: order.externalRef ?? null,
+        //         customerId: order.customerId,
+        //         status: (order.status as any) ?? undefined,
+        //         orderItems: {
+        //             create: (order.orderItems ?? []).map((i) => ({
+        //                 productId: i.productId,
+        //                 quantity: i.quantity,
+        //                 unitPrice: i.unitPrice,
+        //             })),
+        //         }
+        //     },
+        //     include: { customer: true, reservations: true, orderItems: { include: { product: true } } }
+        // });
+
+        // if (!created) {
+        //     throw new BadRequestError('Failed to create inventory order');
+        // }
+
+        // return InventoryOrderPersistenceMapper(created as any);
     }
     async FindById(id: string): Promise<InventoryOrder> {
         const order = await prisma.inventoryOrder.findUnique({

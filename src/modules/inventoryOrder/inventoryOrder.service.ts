@@ -12,7 +12,7 @@ export class InventoryOrderService {
 		
     ) {}
 
-	async create(dto: createInventoryOrderDto): Promise<InventoryOrder> {
+	async create(dto: createInventoryOrderDto, warehouseId: string): Promise<InventoryOrder> {
 		const parsed = inventoryOrderSchema.safeParse(dto);
 		if (!parsed.success) {
 			throw new BadRequestError("Invalid payload for creating an Inventory order");
@@ -37,7 +37,7 @@ export class InventoryOrderService {
 			orderItems: items,
         }
 
-		const order = await this.orderRepo.CreateOrder(created);
+		const order = await this.orderRepo.CreateOrder(created, warehouseId);
 		if (!order) {
 			throw new BadRequestError("Failed to create an inventory order");
 		}

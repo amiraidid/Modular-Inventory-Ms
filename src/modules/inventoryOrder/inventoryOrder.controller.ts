@@ -13,12 +13,12 @@ export class InventoryOrderController {
 	};
 
 	createOrder = async (req: Request, res: Response) => {
-		const { customerId } = req.body;
+		const { customerId, warehouseId } = req.body;
 		if (!customerId) {
 			return res.status(400).json({ message: "Fill all required fields" });
 		}
 
-		const order = await this.orderService.create(req.body);
+		const order = await this.orderService.create(req.body, warehouseId);
 		res.status(201).json({ message: "You have successfully created an order", order });
 	};
 

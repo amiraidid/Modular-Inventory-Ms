@@ -52,6 +52,14 @@ import { PurchaseOrderService } from "./modules/purchaseOrder/purchaseOrder.serv
 import { PurchaseOrderController } from "./modules/purchaseOrder/purchaseOrder.controller";
 import { purchaseOrderRoutes } from "./modules/purchaseOrder/purchaseOrder.routes";
 import { PurchaseOrderRepositoryPrisma } from "./shared/database/repositories/purchase-order.repository.prisma";
+import { ShipmentService } from "./modules/shipment/shipment.service";
+import { ShipmentRepositoryPrisma } from "./shared/database/repositories/shipment.repository.prisma";
+import { ShipmentController } from "./modules/shipment/shipment.controller";
+import { shipmentRoutes } from "./modules/shipment/shipment.routes";
+import { PaymentService } from "./modules/payment/payment.service";
+import { PaymentRepositoryPrisma } from "./shared/database/repositories/payment.repository.prisma";
+import { PaymentController } from "./modules/payment/payment.controller";
+import { paymentRoutes } from "./modules/payment/payment.routes";
 
 
 
@@ -144,6 +152,12 @@ const supplierController = new SupplierController(supplierService);
 const purchaseOrderService = new PurchaseOrderService(new PurchaseOrderRepositoryPrisma);
 const purchaseOrderController = new PurchaseOrderController(purchaseOrderService);
 
+const shipmentService = new ShipmentService(new ShipmentRepositoryPrisma, new InventoryOrderRepositoryPrisma);
+const shipmentController = new ShipmentController(shipmentService);
+
+const paymentService = new PaymentService(new PaymentRepositoryPrisma, new InventoryOrderRepositoryPrisma);
+const paymentController = new PaymentController(paymentService);
+
 app.use('/api/v1/auth', authLimiter, authRoutes(authControllers));
 app.use('/api/v1/customers', customerRoutes(customerController));
 app.use('/api/v1/category', categoryRoutes(categoryController));
@@ -155,6 +169,8 @@ app.use('/api/v1/stock-reservation', stockReservationRoutes(reservationControlle
 app.use('/api/v1/inventory-orders', inventoryOrderRoutes(orderController));
 app.use('/api/v1/suppliers', supplierRoutes(supplierController));
 app.use('/api/v1/purchase-orders', purchaseOrderRoutes(purchaseOrderController));
+app.use('/api/v1/shipments', shipmentRoutes(shipmentController));
+app.use('/api/v1/payments', paymentRoutes(paymentController));
 
 // Health and readiness endpoints
 app.get('/health', (_req, res) => {
