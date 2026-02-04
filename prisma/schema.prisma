@@ -13,7 +13,9 @@ model User {
   password  String
   role      UserRole @default(CLERK)
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt 
+  updatedAt DateTime @updatedAt
+
+  notifications Notification[]
 
   @@index([role])
 }
@@ -42,15 +44,15 @@ model Product {
   description     String
   unit_of_measure String
 
-  category       Category        @relation(fields: [categoryId], references: [id])
-  categoryId     String
-  
-  supplier       Supplier?       @relation(fields: [supplierId], references: [id])
-  supplierId     String?
+  category   Category @relation(fields: [categoryId], references: [id])
+  categoryId String
 
-  inventoryItems InventoryItem[]
+  supplier   Supplier? @relation(fields: [supplierId], references: [id])
+  supplierId String?
+
+  inventoryItems     InventoryItem[]
   purchaseOrderItems PurchaseOrderItem[]
-  orderItems     InventoryOrderItem[]
+  orderItems         InventoryOrderItem[]
   stockTransferItems StockTransferItem[]
 
   createdAt DateTime @default(now())
@@ -132,8 +134,8 @@ model StockReservation {
   order         InventoryOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
   customer      Customer       @relation(fields: [customerId], references: [id])
 
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([inventoryItemId])
   @@index([orderId])
@@ -147,7 +149,7 @@ model InventoryOrder {
   customerId  String
   status      InventoryOrderStatus @default(PENDING)
 
-  customer     Customer           @relation(fields: [customerId], references: [id])
+  customer     Customer             @relation(fields: [customerId], references: [id])
   reservations StockReservation[]
   orderItems   InventoryOrderItem[]
   shipments    Shipment[]
@@ -161,31 +163,31 @@ model InventoryOrder {
 }
 
 model InventoryOrderItem {
-  id               String         @id @default(cuid())
+  id               String  @id @default(cuid())
   inventoryOrderId String
   productId        String
   warehouseId      String
   quantity         Int
-  unitPrice        Decimal        @db.Decimal(10, 2)
+  unitPrice        Decimal @db.Decimal(10, 2)
 
-  inventoryOrder   InventoryOrder @relation(fields: [inventoryOrderId], references: [id], onDelete: Cascade)
-  product          Product        @relation(fields: [productId], references: [id])
-  shipmentItems    ShipmentItem[]
+  inventoryOrder InventoryOrder @relation(fields: [inventoryOrderId], references: [id], onDelete: Cascade)
+  product        Product        @relation(fields: [productId], references: [id])
+  shipmentItems  ShipmentItem[]
 
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([inventoryOrderId])
   @@index([productId])
 }
 
 model Supplier {
-  id          String   @id @default(cuid())
-  name        String
-  email       String   @unique
-  phone       String
-  address     String
-  
+  id      String @id @default(cuid())
+  name    String
+  email   String @unique
+  phone   String
+  address String
+
   products       Product[]
   purchaseOrders PurchaseOrder[]
 
@@ -194,35 +196,35 @@ model Supplier {
 }
 
 model PurchaseOrder {
-  id              String              @id @default(cuid())
-  poNumber        String              @unique // Human readable e.g. PO-2024-001
-  supplierId      String
-  status          PurchaseOrderStatus @default(DRAFT) 
-  expectedDate    DateTime?
-  
-  supplier        Supplier            @relation(fields: [supplierId], references: [id])
-  items           PurchaseOrderItem[]
+  id           String              @id @default(cuid())
+  poNumber     String              @unique // Human readable e.g. PO-2024-001
+  supplierId   String
+  status       PurchaseOrderStatus @default(DRAFT)
+  expectedDate DateTime?
 
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
+  supplier Supplier            @relation(fields: [supplierId], references: [id])
+  items    PurchaseOrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([supplierId])
   @@index([status])
 }
 
 model PurchaseOrderItem {
-  id              String        @id @default(cuid())
+  id              String  @id @default(cuid())
   purchaseOrderId String
   productId       String
   quantity        Int
-  unitCost        Decimal       @db.Decimal(10, 2)
-  receivedQty     Int           @default(0)
+  unitCost        Decimal @db.Decimal(10, 2)
+  receivedQty     Int     @default(0)
 
-  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
-  product         Product       @relation(fields: [productId], references: [id])
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product       Product       @relation(fields: [productId], references: [id])
 
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([purchaseOrderId, productId])
 }
@@ -234,12 +236,12 @@ model StockTransfer {
   status            StockTransferStatus @default(PENDING)
   notes             String?
 
-  sourceWarehouse   Warehouse           @relation("SourceWarehouse", fields: [sourceWarehouseId], references: [id])
-  targetWarehouse   Warehouse           @relation("TargetWarehouse", fields: [targetWarehouseId], references: [id])
-  items             StockTransferItem[]
+  sourceWarehouse Warehouse           @relation("SourceWarehouse", fields: [sourceWarehouseId], references: [id])
+  targetWarehouse Warehouse           @relation("TargetWarehouse", fields: [targetWarehouseId], references: [id])
+  items           StockTransferItem[]
 
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([sourceWarehouseId])
   @@index([targetWarehouseId])
@@ -247,16 +249,16 @@ model StockTransfer {
 }
 
 model StockTransferItem {
-  id              String        @id @default(cuid())
+  id              String @id @default(cuid())
   stockTransferId String
   productId       String
   quantity        Int
 
-  stockTransfer   StockTransfer @relation(fields: [stockTransferId], references: [id], onDelete: Cascade)
-  product         Product       @relation(fields: [productId], references: [id])
+  stockTransfer StockTransfer @relation(fields: [stockTransferId], references: [id], onDelete: Cascade)
+  product       Product       @relation(fields: [productId], references: [id])
 
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([stockTransferId])
   @@index([productId])
@@ -270,26 +272,26 @@ model Shipment {
   status           ShipmentStatus @default(PENDING)
   shippedAt        DateTime?
 
-  inventoryOrder   InventoryOrder @relation(fields: [inventoryOrderId], references: [id])
-  items            ShipmentItem[]
+  inventoryOrder InventoryOrder @relation(fields: [inventoryOrderId], references: [id])
+  items          ShipmentItem[]
 
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([inventoryOrderId])
 }
 
 model ShipmentItem {
-  id          String    @id @default(cuid())
+  id          String @id @default(cuid())
   shipmentId  String
   orderItemId String
   quantity    Int
 
-  shipment    Shipment  @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
-  orderItem   InventoryOrderItem @relation(fields: [orderItemId], references: [id])
+  shipment  Shipment           @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  orderItem InventoryOrderItem @relation(fields: [orderItemId], references: [id])
 
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([shipmentId])
   @@index([orderItemId])
@@ -300,18 +302,44 @@ model Payment {
   inventoryOrderId String
   amount           Decimal       @db.Decimal(10, 2)
   currency         String        @default("USD")
-  provider         String?       // e.g. "Stripe", "Cash"
-  reference        String?       // External transaction ID
+  provider         String? // e.g. "Stripe", "Cash"
+  reference        String? // External transaction ID
   method           PaymentMethod
   status           PaymentStatus @default(PENDING)
-  
-  inventoryOrder   InventoryOrder @relation(fields: [inventoryOrderId], references: [id])
 
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  inventoryOrder InventoryOrder @relation(fields: [inventoryOrderId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([inventoryOrderId])
   @@index([status])
+}
+
+model Notification {
+  id       String               @id @default(cuid())
+  type     NotificationType     @default(GENERAL)
+  severity NotificationSeverity @default(INFO)
+  channel  NotificationChannel  @default(IN_APP)
+  status   NotificationStatus   @default(QUEUED)
+
+  title    String
+  message  String
+  
+  recipientUserId String?
+  recipient       User?   @relation(fields: [recipientUserId], references: [id])
+
+  sentAt    DateTime?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  // Optional key used to deduplicate notifications produced from identical events
+  dedupeKey String?
+
+  @@index([recipientUserId, status])
+  @@index([channel, status, createdAt])
+  @@index([createdAt])
 }
 
 enum PaymentMethod {
@@ -350,8 +378,6 @@ enum PurchaseOrderStatus {
   CANCELLED
 }
 
-
-
 enum UserRole {
   ADMIN
   MANAGER
@@ -374,4 +400,34 @@ enum InventoryOrderStatus {
   CANCELLED
   RETURNED
   EXPIRED
+}
+
+// Notification system enums and model
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  PUSH
+}
+
+enum NotificationSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+  READ
+}
+
+enum NotificationType {
+  STOCK_LOW
+  INVENTORY_ORDER_STATUS_UPDATED
+  RESERVATION_EXPIRING
+  PAYMENT_RECEIVED
+  SHIPMENT_STATUS_UPDATED
+  GENERAL
 }
