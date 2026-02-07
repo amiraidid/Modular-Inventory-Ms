@@ -18,7 +18,8 @@ export class InventoryOrderController {
 			return res.status(400).json({ message: "Fill all required fields" });
 		}
 
-		const order = await this.orderService.create(req.body);
+		const initiatorUserId = req.user?.sub;
+		const order = await this.orderService.create(req.body, initiatorUserId);
 		res.status(201).json({ message: "You have successfully created an order", order });
 	};
 

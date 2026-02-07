@@ -5,12 +5,21 @@ import { Payment } from "./payment.type";
 import { IInventoryOrderRepository } from "../inventoryOrder/inventoryOrder.repository";
 import { PaymentMethod } from "../../shared/enums/payment-method.enum";
 import { PaymentStatus } from "../../shared/enums/payment-status.enum";
+import { INotificationRepository } from "../notification/notification.repository";
+import { IAuthRepository } from "../auth/auth.repository";
+import { Role } from "../../shared/enums/user.enum";
+import { NotificationType } from "../../shared/enums/notification-type.enum";
+import { NotificationSeverity } from "../../shared/enums/notification-severity.enum";
+import { NotificationChannel } from "../../shared/enums/notification-channel.enum";
+import { NotificationStatus } from "../../shared/enums/notification-status.enum";
 
 export class PaymentService {
   constructor(
     private readonly paymentRepo: IPaymentRepository,
     private readonly orderRepo: IInventoryOrderRepository,
-  ) {}
+    private readonly notificatioRepo: INotificationRepository,
+    private readonly authRepo: IAuthRepository,
+  ) { }
 
   async create(dto: createPaymentDto): Promise<Payment> {
     const parsed = paymentSchema.safeParse(dto);
@@ -37,6 +46,25 @@ export class PaymentService {
     if (!created) {
       throw new BadRequestError("Failed to create payment");
     }
+
+    const users = await this.authRepo.Fetch()
+    if (!users) {
+      throw new NotFoundError(`Not Found any users`)
+    }
+
+    const usrs = users.filter(u => u.role == (Role.ADMIN && Role.MANAGER));
+    for (const u of usrs) {
+      await this.notificatioRepo.Create({
+        type: NotificationType.GENERAL,
+        severity: NotificationSeverity.INFO,
+        channel: NotificationChannel.IN_APP,
+        status: NotificationStatus.SENT,
+        title: "Payment successfully completed",
+        message: "The payment successfully complete",
+        recipientUserId: u.id!,
+      })
+    }
+
     return created;
   }
 

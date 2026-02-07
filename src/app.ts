@@ -52,6 +52,10 @@ import { PurchaseOrderService } from "./modules/purchaseOrder/purchaseOrder.serv
 import { PurchaseOrderController } from "./modules/purchaseOrder/purchaseOrder.controller";
 import { purchaseOrderRoutes } from "./modules/purchaseOrder/purchaseOrder.routes";
 import { PurchaseOrderRepositoryPrisma } from "./shared/database/repositories/purchase-order.repository.prisma";
+import { NotificationService } from "./modules/notification/notification.service";
+import { NotificationRepositoryPrisma } from "./shared/database/repositories/notification.repository.prisma";
+import { NotificationController } from "./modules/notification/notification.controller";
+import { notificationRoutes } from "./modules/notification/notification.routes";
 import { ShipmentService } from "./modules/shipment/shipment.service";
 import { ShipmentRepositoryPrisma } from "./shared/database/repositories/shipment.repository.prisma";
 import { ShipmentController } from "./modules/shipment/shipment.controller";
@@ -60,7 +64,7 @@ import { PaymentService } from "./modules/payment/payment.service";
 import { PaymentRepositoryPrisma } from "./shared/database/repositories/payment.repository.prisma";
 import { PaymentController } from "./modules/payment/payment.controller";
 import { paymentRoutes } from "./modules/payment/payment.routes";
-
+// Events removed; using inline notification in service
 
 
 dotenv.config();
@@ -143,20 +147,35 @@ const stockController = new StockMovementsController(stockService);
 const reservationService = new StockReservationService(new StockReservationRepositoryPrisma, new CustomerRepositoryPrisma, new InventoryItemRepositoryPrisma, new InventoryOrderRepositoryPrisma);
 const reservationController = new StockReservationController(reservationService);
 
-const orderService = new InventoryOrderService(new InventoryOrderRepositoryPrisma, new CustomerRepositoryPrisma);
+const orderService = new InventoryOrderService(
+  new InventoryOrderRepositoryPrisma,
+  new CustomerRepositoryPrisma,
+  new NotificationRepositoryPrisma,
+);
 const orderController = new InventoryOrderController(orderService)
 
 const supplierService = new SupplierService(new SupplierRepositoryPrisma);
 const supplierController = new SupplierController(supplierService);
 
-const purchaseOrderService = new PurchaseOrderService(new PurchaseOrderRepositoryPrisma);
+const purchaseOrderService = new PurchaseOrderService(
+  new PurchaseOrderRepositoryPrisma,
+  new AuthRepositoryPrisma,
+  new NotificationRepositoryPrisma,
+);
 const purchaseOrderController = new PurchaseOrderController(purchaseOrderService);
 
 const shipmentService = new ShipmentService(new ShipmentRepositoryPrisma, new InventoryOrderRepositoryPrisma);
 const shipmentController = new ShipmentController(shipmentService);
 
-const paymentService = new PaymentService(new PaymentRepositoryPrisma, new InventoryOrderRepositoryPrisma);
+const paymentService = new PaymentService(
+  new PaymentRepositoryPrisma, 
+  new InventoryOrderRepositoryPrisma,
+  new NotificationRepositoryPrisma,
+  new AuthRepositoryPrisma,
+);
 const paymentController = new PaymentController(paymentService);
+
+
 
 app.use('/api/v1/auth', authLimiter, authRoutes(authControllers));
 app.use('/api/v1/customers', customerRoutes(customerController));
@@ -171,6 +190,7 @@ app.use('/api/v1/suppliers', supplierRoutes(supplierController));
 app.use('/api/v1/purchase-orders', purchaseOrderRoutes(purchaseOrderController));
 app.use('/api/v1/shipments', shipmentRoutes(shipmentController));
 app.use('/api/v1/payments', paymentRoutes(paymentController));
+app.use('/api/v1/notifications', notificationRoutes(new NotificationController(new NotificationService(new NotificationRepositoryPrisma))));
 
 // Health and readiness endpoints
 app.get('/health', (_req, res) => {

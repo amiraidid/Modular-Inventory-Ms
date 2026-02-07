@@ -9,6 +9,8 @@ export const authRoutes = (controller: AuthController) => {
     router.post("/register-user", authMiddleware, requireRole('ADMIN'), controller.createUser);
     router.post('/login-user', controller.loginUser);
     router.get("/find-user", authMiddleware, requireRole('ADMIN'), controller.findUserByEmail);
+    router.get("/", authMiddleware, requireRole('ADMIN'), controller.fetch);
+    router.get("/:id", authMiddleware, requireRole('ADMIN'), controller.findById);
 
     return router;
 }

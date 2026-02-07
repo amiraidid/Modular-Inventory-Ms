@@ -3,9 +3,20 @@ import { IPurchaseOrderRepository } from "./purchaseOrder.repository";
 import { PurchaseOrder, PurchaseOrderItem } from "./purchaseOrder.type";
 import { CreatePurchaseOrderDto, updatePurchaseOrderSchema, UpdatePurchaseOrderDto, createPurchaseOrderSchema, ReceivePurchaseOrderDto, receivePurchaseOrderSchema } from "./purchaseOrder.validation";
 import { PurchaseOrderStatus } from "../../shared/enums/purchase-order-status.enum";
+import { IAuthRepository } from "../auth/auth.repository";
+import { INotificationRepository } from "../notification/notification.repository";
+import { Role } from "../../shared/enums/user.enum";
+import { NotificationType } from "../../shared/enums/notification-type.enum";
+import { NotificationSeverity } from "../../shared/enums/notification-severity.enum";
+import { NotificationChannel } from "../../shared/enums/notification-channel.enum";
+import { NotificationStatus } from "../../shared/enums/notification-status.enum";
 
 export class PurchaseOrderService {
-  constructor(private readonly purchasingOrderRepo: IPurchaseOrderRepository) {}
+  constructor(
+    private readonly purchasingOrderRepo: IPurchaseOrderRepository,
+    private readonly authRepo: IAuthRepository,
+    private readonly notificationRepo: INotificationRepository,
+  ) {}
 
   async create(dto: CreatePurchaseOrderDto): Promise<PurchaseOrder> {
     const parsed = createPurchaseOrderSchema.safeParse(dto);
@@ -31,6 +42,25 @@ export class PurchaseOrderService {
     if (!created) {
       throw new ConflictError("Failed to create a new purchase order");
     }
+
+    const users = await this.authRepo.Fetch()
+        if (!users) {
+          throw new NotFoundError(`Not Found any users`)
+        }
+    
+        const usrs = users.filter(u => u.role == (Role.ADMIN && Role.MANAGER));
+        for (const u of usrs) {
+          await this.notificationRepo.Create({
+            type: NotificationType.GENERAL,
+            severity: NotificationSeverity.INFO,
+            channel: NotificationChannel.IN_APP,
+            status: NotificationStatus.SENT,
+            title: "Purchase Order",
+            message: "The Purchase Order is completely successfully",
+            recipientUserId: u.id!,
+          })
+        }
+
     return created;
   }
 

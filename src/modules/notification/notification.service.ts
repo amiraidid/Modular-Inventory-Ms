@@ -1,7 +1,7 @@
 import { NotificationType } from "../../shared/enums/notification-type.enum";
 import { BadRequestError, NotFoundError } from "../../shared/errors";
 import { NotificationStatus } from "../../shared/enums/notification-status.enum";
-import { NotificationRepository } from "./notification.repository";
+import { INotificationRepository } from "./notification.repository";
 import { Notification } from "./notification.type";
 import { CreateNotificationDto, notificationSchema } from "./notification.validation";
 import { v4 as uuid } from "uuid";
@@ -9,7 +9,7 @@ import { NotificationSeverity } from "../../shared/enums/notification-severity.e
 import { NotificationChannel } from "../../shared/enums/notification-channel.enum";
 
 export class NotificationService {
-    constructor (private readonly notificationRepo: NotificationRepository) {}
+    constructor (private readonly notificationRepo: INotificationRepository) {}
 
     async create(dto: CreateNotificationDto): Promise<Notification> {
         const parsed = notificationSchema.safeParse(dto);
@@ -82,7 +82,7 @@ export class NotificationService {
             readAt: data.status === NotificationStatus.READ ? (existing.readAt ?? new Date()) : existing.readAt,
         };
 
-        const ntf = await this.notificationRepo.Update(existing.id, updated)
+        const ntf = await this.notificationRepo.Update(existing.id!, updated)
         return ntf;
     }
 
@@ -107,7 +107,7 @@ export class NotificationService {
             status: NotificationStatus.READ,
             readAt: new Date(),
         };
-        const ntf = await this.notificationRepo.Update(existing.id, updated);
+        const ntf = await this.notificationRepo.Update(existing.id!, updated);
         return ntf;
     }
 }

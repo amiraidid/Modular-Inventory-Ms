@@ -50,4 +50,22 @@ export class AuthService {
         const { password, ...result } = user;
         return { user: result, token, message: 'You have successfully logged in.' }
     }
-}
+
+    async findbyId(userId: string): Promise<AuthUser> {
+        const user = await this.authRepository.FindById(userId);
+        if (!user) {
+            throw new NotFoundError(`Not Found any user with this ID: ${userId}`);
+        }
+
+        return user;
+    }
+
+    async fetch(): Promise<AuthUser[]> {
+        const users = await this.authRepository.Fetch();
+        if (!users || users.length !== 0) {
+            throw new NotFoundError(`Not Found any users`);
+        }
+
+        return users;
+    }
+ }

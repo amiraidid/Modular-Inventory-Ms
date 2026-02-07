@@ -73,12 +73,12 @@ export class InventoryOrderRepositoryPrisma implements IInventoryOrderRepository
                         reason: `Inventory-${item.id}`,
                     }
                 })
-
+                
                 // now let us sure the payment process
                 const py = await tx.payment.create({
                     data: {
                         inventoryOrderId: inventory.id,
-                        amount: od.unitPrice,
+                        amount: Number(od.quantity) * Number(od.unitPrice),
                         method: PaymentMethod.CASH,
                         status: PaymentStatus.PENDING,
                     }

@@ -37,9 +37,34 @@ export class AuthRepositoryPrisma implements IAuthRepository {
             where: { email },
         });
 
-        if(!user) {
+        if (!user) {
             throw new Error(`Not Found any user with this ${email}`);
         }
         return AuthMapperPersistence(user);
+    }
+
+    async FindById(userId: string): Promise<AuthUser> {
+        const user = await prisma.user.findUnique({
+            where: { id: userId },
+        });
+
+        if (!user) {
+            throw new Error(`Not Found any user with this ${userId}`);
+        }
+        return AuthMapperPersistence(user);
+    }
+
+    async Fetch(page?: number, limit?: number): Promise<AuthUser[]> {
+        const take = Math.max(1, limit ?? 10);
+        const skip = Math.max(0, (Math.max(1, page ?? 1) - 1) * take);
+
+        const users = await prisma.user.findMany({
+            skip,
+            take,
+        });
+
+
+
+        return users.map(user => AuthMapperPersistence(user));
     }
 }

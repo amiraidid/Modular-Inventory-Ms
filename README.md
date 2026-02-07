@@ -1,36 +1,40 @@
 # Inventory Management System
 
-A modular, TypeScript-based REST API for managing products, warehouses, stock, reservations, and orders. Built on Express and Prisma (PostgreSQL), with secure auth, robust error handling, and a clean service/repository architecture.
+TypeScript-based REST API for managing products, warehouses, stock, reservations, and orders. Built with Express and Prisma (PostgreSQL), secure auth, robust error handling, and a clean service/repository architecture.
 
-**Features**
-- **Auth**: JWT login/registration with hashed passwords.
-- **Customers**: CRUD and association to inventory orders.
-- **Products & Categories**: Product CRUD with category relations and unique `sku`.
-- **Warehouses & Inventory Items**: Per-warehouse stock tracking with uniqueness constraints.
-- **Stock Movements**: `IN`/`OUT`/`ADJUSTMENT`/`RESERVATION`/`RELEASE` for auditability.
-- **Reservations & Orders**: Reserve, expire, release stock tied to orders.
-- **Errors**: Centralized error handling.
-- **Middleware**: `helmet`, `cors`, rate limiting, strict JSON parsing.
+## Overview
 
-**Tech Stack**
-- **Runtime**: Node.js, Express 5, TypeScript
-- **Data**: Prisma ORM + PostgreSQL (see [prisma/schema.prisma](prisma/schema.prisma))
-- **Security**: `helmet`, `cors`, `dotenv`, `bcrypt`, `jsonwebtoken`
-- **Validation**: `zod`
-# Inventory Management System (Backend)
-
-Node.js + Express + TypeScript backend for managing products, stock, orders, and related operations. Uses Prisma with PostgreSQL, robust logging, rate limiting, secure middleware, and a Docker-based dev environment.
+- Auth with JWT and hashed passwords
+- Customers, Products, Categories with strict uniqueness (e.g., `sku`)
+- Warehouses with per-location inventory items
+- Stock movements: `IN` · `OUT` · `ADJUSTMENT` · `RESERVATION` · `RELEASE`
+- Reservations and orders with expiry/release flows
+- Centralized errors, secure middleware, structured logging
 
 ## Tech Stack
 
-- Node.js, Express, TypeScript
-- Prisma ORM (PostgreSQL) with `@prisma/adapter-pg`
-- Zod for validation
-- Winston + Daily Rotate for structured logs
-- Helmet, HPP, CORS, Rate Limiting
+- Node.js, Express 5, TypeScript
+- Prisma ORM + PostgreSQL (see [prisma/schema.prisma](prisma/schema.prisma))
+- Validation: Zod
+- Security: Helmet, CORS, HPP, Rate Limiting
+- Logging: Winston + daily rotate
 - Docker + Docker Compose (dev profile)
 
 ## Quick Start
+
+### A) Docker Compose (preferred)
+
+Runs app + Postgres, generates Prisma client, applies dev migrations, then starts the dev server.
+
+```bash
+docker compose --profile dev up --build
+```
+
+- App: http://localhost:4040
+- Health: `/health` · Readiness: `/ready`
+- Compose waits for `db` healthcheck before starting the app
+
+### B) Local Setup
 
 1) Install dependencies
 
@@ -38,11 +42,9 @@ Node.js + Express + TypeScript backend for managing products, stock, orders, and
 npm install
 ```
 
-2) Configure environment variables (create a `.env`)
+2) Create `.env` and set required variables (see Environment below)
 
-See the Environment section below for required keys.
-
-3) Generate Prisma client and run migrations
+3) Generate Prisma client & run migrations
 
 ```bash
 npx prisma generate
@@ -55,7 +57,7 @@ npx prisma migrate dev
 npm run dev
 ```
 
-5) Build + run (production-style)
+5) Build and run (production-style)
 
 ```bash
 npm run build
@@ -71,27 +73,29 @@ npm start
 - LOG_LEVEL: log verbosity (default: `info`)
 - LOG_DIRECTORY: logs output directory (default: `./logs`)
 
-For Docker Compose `db` service:
+Dockerized Postgres (`db` service) variables:
 
 - POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
 - POSTGRES_PORT (default: 5432)
 
-## Run with Docker
+## Database & Prisma
 
-Dev profile includes app + Postgres and auto-migration:
+- Provider: PostgreSQL; schema in [prisma/schema.prisma](prisma/schema.prisma)
+- Generate client: `npx prisma generate`
+- Dev migrations: `npx prisma migrate dev`
+- Studio (optional): `npx prisma studio`
+- Prisma client wiring in [src/shared/database](src/shared/database)
 
-```bash
-docker compose --profile dev up --build
-```
+## Running (Dev & Prod)
 
-- App: http://localhost:4040
-- Health: `/health`, Readiness: `/ready`
-- Compose waits for `db` healthcheck before starting app
+- Dev (local): `npm run dev`
+- Dev (docker): `docker compose --profile dev up --build`
+- Prod style: `npm run build` then `npm start`
 
 ## API Overview
 
 - Base path: `/api/v1`
-- Health: `GET /health` • Readiness: `GET /ready`
+- Health: `GET /health` · Readiness: `GET /ready`
 - Modules:
   - Auth: `/api/v1/auth` (rate-limited, JWT-based)
   - Customers: `/api/v1/customers`
@@ -107,15 +111,7 @@ docker compose --profile dev up --build
   - Shipments: `/api/v1/shipments`
   - Payments: `/api/v1/payments`
 
-Auth: protected endpoints expect `Authorization: Bearer <token>`.
-
-## Database & Prisma
-
-- Provider: PostgreSQL; schema in `prisma/schema.prisma`
-- Generate client: `npx prisma generate`
-- Dev migrations: `npx prisma migrate dev`
-- Studio (optional): `npx prisma studio`
-- Prisma client setup in `src/shared/database/prisma.ts`
+Protected endpoints expect `Authorization: Bearer <token>`.
 
 ## Security & Middleware
 
@@ -125,29 +121,23 @@ Auth: protected endpoints expect `Authorization: Bearer <token>`.
 - Rate limiting: API `300/15m`, Auth `30/15m`
 - Request logging with correlation IDs
 
-## Logging
-
-- Console + rotating file logs in `./logs`
-- Configure with `LOG_LEVEL` and `LOG_DIRECTORY`
-- Structured output with request context
-
 ## Scripts
 
-- `dev`: nodemon + ts-node on `src/server.ts`
+- `dev`: nodemon + ts-node on [src/server.ts](src/server.ts)
 - `build`: compile TS to `dist`
 - `start`: run `dist/server.js`
 
 ## Troubleshooting
 
-- DB connection: verify `DATABASE_URL` and Postgres availability
-- Docker: ensure `db` service is healthy; app waits on healthcheck
+- DB: verify `DATABASE_URL` and Postgres availability
+- Docker: ensure `db` is healthy; app waits on healthcheck
 - CORS: set `CORS_ORIGIN` to include frontend origins
 - Auth: ensure `JWT_SECRET` is defined
 
 ## Project Structure
 
-- Entry: `src/server.ts` (bootstraps app and DB)
-- App + routes: `src/app.ts`
-- Schema: `prisma/schema.prisma` • Migrations: `prisma/migrations/*`
-- Domain modules: `src/modules/*`
-- Shared utilities: `src/shared/*` (database, logger, middleware)
+- Entry: [src/server.ts](src/server.ts) (bootstraps app and DB)
+- App + routes: [src/app.ts](src/app.ts)
+- Schema: [prisma/schema.prisma](prisma/schema.prisma) • Migrations: [prisma/migrations](prisma/migrations)
+- Domain modules: [src/modules](src/modules)
+- Shared: [src/shared](src/shared) (database, logger, middleware)

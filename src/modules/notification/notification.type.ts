@@ -4,7 +4,7 @@ import { NotificationChannel } from "../../shared/enums/notification-channel.enu
 import { NotificationStatus } from "../../shared/enums/notification-status.enum"
 
 export interface Notification {
-  id: string;
+  id?: string;
   type: NotificationType;
   severity: NotificationSeverity;
   channel: NotificationChannel;
