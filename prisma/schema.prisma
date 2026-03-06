@@ -12,6 +12,7 @@ model User {
   email     String   @unique @db.Citext
   password  String
   role      UserRole @default(CLERK)
+  permissions String[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

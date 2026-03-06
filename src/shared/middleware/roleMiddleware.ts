@@ -1,8 +1,9 @@
 import { NextFunction, Request, Response } from "express";
+import { Role } from "../enums/user.enum";
 
-type UserClaims = { id: string; role: "ADMIN"|"MANAGER"|"CLERK"; email: string };
+type UserClaims = { sub: string; role: Role; email: string };
 
-export function requireRole(...roles: UserClaims["role"][]) {
+export function requireRole(...roles: Role[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     const user = (req as any).user as UserClaims | undefined;
     if (!user) return res.status(401).json({ error: { code: "UNAUTHORIZED", message: "Login required" } });

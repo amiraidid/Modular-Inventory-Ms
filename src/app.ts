@@ -64,6 +64,7 @@ import { PaymentService } from "./modules/payment/payment.service";
 import { PaymentRepositoryPrisma } from "./shared/database/repositories/payment.repository.prisma";
 import { PaymentController } from "./modules/payment/payment.controller";
 import { paymentRoutes } from "./modules/payment/payment.routes";
+
 // Events removed; using inline notification in service
 
 

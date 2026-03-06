@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from "express";
+import { Role } from "../enums/user.enum";
 const jwt = require('jsonwebtoken')
 
 declare global {
@@ -7,7 +8,7 @@ declare global {
             user?: {
                 sub: string;
                 email: string;
-                role: string;
+                role: Role;
             };
         }
     }
@@ -34,9 +35,9 @@ export const authMiddleware = async (req: Request, res: Response, next: NextFunc
             }
 
             req.user = {
-                sub: decoded?.sub,
-                email: decoded?.email,
-                role: decoded?.role,
+                sub: decoded.sub,
+                email: decoded.email,
+                role: decoded.role as Role,
             };
 
             next();

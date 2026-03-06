@@ -49,6 +49,7 @@ npm install
 ```bash
 npx prisma generate
 npx prisma migrate dev
+npm run prisma:seed # optional: seed initial data
 ```
 
 4) Run in development
@@ -110,6 +111,7 @@ Dockerized Postgres (`db` service) variables:
   - Purchase Orders: `/api/v1/purchase-orders`
   - Shipments: `/api/v1/shipments`
   - Payments: `/api/v1/payments`
+  - Notifications: `/api/v1/notifications`
 
 Protected endpoints expect `Authorization: Bearer <token>`.
 
@@ -121,11 +123,18 @@ Protected endpoints expect `Authorization: Bearer <token>`.
 - Rate limiting: API `300/15m`, Auth `30/15m`
 - Request logging with correlation IDs
 
+Role-based access control:
+
+- Roles: `ADMIN`, `MANAGER`, `CLERK` (see [src/shared/enums/user.enum.ts](src/shared/enums/user.enum.ts))
+- Fine-grained permissions per domain (view/create/update/delete, etc.) via [src/shared/enums/permission.enum.ts](src/shared/enums/permission.enum.ts)
+- Sensitive routes (e.g., notifications create/update/delete, purchase orders, payments) are protected using role/permission middleware
+
 ## Scripts
 
 - `dev`: nodemon + ts-node on [src/server.ts](src/server.ts)
 - `build`: compile TS to `dist`
 - `start`: run `dist/server.js`
+ - `prisma:seed`: run Prisma seed via [prisma/seed.ts](prisma/seed.ts)
 
 ## Troubleshooting
 

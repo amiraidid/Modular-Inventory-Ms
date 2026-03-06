@@ -47,12 +47,14 @@ export class PaymentService {
       throw new BadRequestError("Failed to create payment");
     }
 
-    const users = await this.authRepo.Fetch()
-    if (!users) {
-      throw new NotFoundError(`Not Found any users`)
+    const users = await this.authRepo.Fetch();
+    if (!users || users.length === 0) {
+      throw new NotFoundError(`Not Found any users`);
     }
 
-    const usrs = users.filter(u => u.role == (Role.ADMIN && Role.MANAGER));
+    const usrs = users.filter(
+      (u) => u.role === Role.ADMIN || u.role === Role.MANAGER,
+    );
     for (const u of usrs) {
       await this.notificatioRepo.Create({
         type: NotificationType.GENERAL,
